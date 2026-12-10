@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Skamgram">
+<title>Skamgram</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    background: #000000;
+    color: #ffffff;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+  }
+  .shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    background: #000000;
+    padding-top: env(safe-area-inset-top);
+  }
+  .screen {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    height: 100%;
+    overflow: hidden;
+  }
+  .screen.active { display: flex; }
+
+  .top-bar {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #1c1c1e;
+    background: #000;
+  }
+  .pill-btn {
+    background: #1c1c1e;
+    color: #ffffff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .circle-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #1c1c1e;
+    border: none;
+    color: #0a84ff;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .seg-wrap { padding: 8px 16px; }
+  .seg {
+    background: #1c1c1e;
+    border-radius: 16px;
+    padding: 2px;
+    display: flex;
+  }
+  .seg-btn {
+    flex: 1;
+    text-align: center;
+    padding: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #8e8e93;
+    border-radius: 14px;
+    cursor: pointer;
+  }
+  .seg-btn.active { background: #3a3a3c; color: #ffffff; }
+
+  .list { flex: 1; overflow-y: auto; }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #1c1c1e;
+    cursor: pointer;
+  }
+  .row:active { background: #1c1c1e; }
+  .av {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .row-body { flex: 1; min-width: 0; }
+  .row-top { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .row-title { font-weight: 600; font-size: 15px; }
+  .row-time { font-size: 12px; color: #8e8e93; }
+  .row-sub {
+    font-size: 13.5px;
+    color: #8e8e93;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tabbar {
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
+    background: #121214;
+    border-top: 1px solid #2c2c2e;
+  }
+  .tab { text-align: center; color: #8e8e93; font-size: 11px; cursor: pointer; flex: 1; }
+  .tab.active { color: #0a84ff; }
+  .tab-ic { font-size: 20px; display: block; margin-bottom: 2px; }
+
+  .msgs {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #0b0b0d;
+  }
+  .msg {
+    max-width: 80%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .msg.in { align-self: flex-start; background: #1c1c1e; }
+  .msg.out { align-self: flex-end; background: #2b5278; }
+
+  .card {
+    background: #1c1c1e;
+    border-radius: 16px;
+    padding: 12px 14px;
+    width: 100%;
+  }
+  .poll-opt { margin-top: 10px; cursor: pointer; }
+  .poll-bar {
+    height: 6px;
+    background: #2c2c2e;
+    border-radius: 4px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+  .poll-fill { height: 100%; }
+
+  .gift-card {
+    border-radius: 16px;
+    padding: 14px;
+    text-align: center;
+    width: 230px;
+    align-self: flex-end;
+    background: #1c1c1e;
+  }
+
+  .inbar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+    background: #18181a;
+    border-top: 1px solid #2c2c2e;
+  }
+  .in-txt {
+    flex: 1;
+    background: #262629;
+    border: none;
+    border-radius: 20px;
+    padding: 10px 14px;
+    color: #fff;
+    font-size: 15px;
+    outline: none;
+  }
+
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 99;
+  }
+  .modal-box {
+    background: #1c1c1e;
+    border-radius: 18px;
+    padding: 18px;
+    width: 100%;
+    max-width: 400px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .item {
+    background: #2c2c2e;
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+    cursor: pointer;
+    border: 2px solid transparent;
+  }
+  .item.sel { border-color: #facc15; }
+  .btn-main {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    background: #0a84ff;
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="screen active" id="scr-main">
+    <div class="top-bar">
+      <button type="button" class="pill-btn" onclick="openModal('m-prof')">Изм.</button>
+      <div style="font-weight:700;">Skamgram <span style="color:#facc15; font-size:13px;" id="bal">⭐ 2500</span></div>
+      <button type="button" class="circle-btn" onclick="openModal('m-stars')">+</button>
+    </div>
+
+    <div id="tab-view-chats" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+      <div class="seg-wrap">
+        <div class="seg">
+          <div class="seg-btn active" id="f-all" onclick="setF('all')">Все</div>
+          <div class="seg-btn" id="f-pers" onclick="setF('personal')">Личные</div>
+        </div>
+      </div>
+      <div class="list" id="chat-list"></div>
+    </div>
+
+    <div id="tab-view-settings" style="display:none; flex-direction:column; flex:1; overflow-y:auto; padding:16px;">
+      <div style="text-align:center; margin-bottom:16px;">
+        <div class="av" style="width:80px; height:80px; background:#eab308; margin:0 auto 8px; font-size:28px;">MN</div>
+        <div style="font-size:22px; font-weight:700;" id="p-name">minion <span style="border:1px solid #ff3b30; color:#ff3b30; font-size:10px; padding:1px 4px; border-radius:4px;">SCAM</span></div>
+        <div style="color:#8e8e93; font-size:13px;">+7 960 828 1905 • @minionPopka</div>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div style="padding:12px 0; border-bottom:1px solid #2c2c2e; cursor:pointer;" onclick="openModal('m-nft')">💎 Мои подарки и NFT (<b id="nft-cnt">2</b>)</div>
+        <div style="padding:12px 0; cursor:pointer;" onclick="openModal('m-stars')">⭐ Пополнить Stars</div>
+      </div>
+    </div>
+
+    <div class="tabbar">
+      <div class="tab" onclick="alert('Звонков пока нет')"><span class="tab-ic">📞</span>Звонки</div>
+      <div class="tab active" id="tb-chats" onclick="switchTab('chats')"><span class="tab-ic">💬</span>Чаты</div>
+      <div class="tab" id="tb-set" onclick="switchTab('settings')"><span class="tab-ic">⚙️</span>Настройки</div>
+    </div>
+  </div>
+
+  <div class="screen" id="scr-chat">
+    <div class="top-bar">
+      <button type="button" class="pill-btn" onclick="goBack()">‹ 21</button>
+      <div style="text-align:center;">
+        <div style="font-weight:700; font-size:15px;" id="c-title">Чат</div>
+        <div style="font-size:11px; color:#8e8e93;" id="c-sub">в сети</div>
+      </div>
+      <button type="button" class="pill-btn" style="background:#eab308; color:#000;" onclick="openModal('m-gift')">🎁 NFT</button>
+    </div>
+    <div class="msgs" id="msgs"></div>
+    <div class="inbar">
+      <input class="in-txt" id="inp" placeholder="Сообщение..." onkeydown="if(event.key==='Enter') send()">
+      <button type="button" class="circle-btn" style="background:#0a84ff; color:#fff;" onclick="send()">➤</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="m-gift">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <b>🎁 Подарить / NFT</b>
+      <button type="button" class="pill-btn" onclick="closeModal('m-gift')">✕</button>
+    </div>
+    <div class="grid" id="g-grid"></div>
+    <button type="button" class="btn-main" style="background:#eab308; color:#000;" onclick="sendGift()">ПОДАРИТЬ</button>
+  </div>
+</div>
+
+<div class="modal" id="m-nft">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <b>💎 Моя коллекция</b>
+      <button type="button" class="pill-btn" onclick="closeModal('m-nft')">✕</button>
+    </div>
+    <div class="grid" id="my-grid"></div>
+  </div>
+</div>
+
+<div class="modal" id="m-stars">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <b>⭐ Пополнить баланс</b>
+      <button type="button" class="pill-btn" onclick="closeModal('m-stars')">✕</button>
+    </div>
+    <div class="grid">
+      <div class="item" onclick="addS(500)">⭐<br><b>+500</b></div>
+      <div class="item" onclick="addS(1500)">🌟<br><b>+1500</b></div>
+      <div class="item" onclick="addS(5000)">💫<br><b>+5000</b></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="m-prof">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <b>Имя профиля</b>
+      <button type="button" class="pill-btn" onclick="closeModal('m-prof')">✕</button>
+    </div>
+    <input class="in-txt" style="width:100%; margin-bottom:10px;" id="new-name" placeholder="Введите имя">
+    <button type="button" class="btn-main" onclick="saveName()">Сохранить</button>
+  </div>
+</div>
+
+<script>
+  var stars = 2500;
+  var filter = 'all';
+  var curId = 'holly';
+  var selGift = 0;
+
+  var gifts = [
+    { e: '🛹', n: 'Skater', p: 15, nft: false },
+    { e: '🐸', n: 'Plush Pepe', p: 1000, nft: true, bg: 'linear-gradient(135deg,#10b981,#065f46)' },
+    { e: '🧢', n: 'Founder Cap', p: 395, nft: true, bg: 'linear-gradient(135deg,#2563eb,#1e1b4b)' },
+    { e: '🎮', n: 'Tama Gadget', p: 392, nft: true, bg: 'linear-gradient(135deg,#f59e0b,#b45309)' },
+    { e: '💎', n: 'TON Crystal', p: 1200, nft: true, bg: 'linear-gradient(135deg,#9333ea,#ec4899)' },
+    { e: '🧸', n: 'Мишка', p: 15, nft: false }
+  ];
+
+  var myGifts = [
+    { e: '🐸', n: 'Plush Pepe', p: 1000, nft: true },
+    { e: '🧢', n: 'Founder Cap', p: 395, nft: true }
+  ];
+
+  var chats = [
+    {
+      id: 'holly', cat: 'channel', title: 'Holly | StandKnife', av: 'HL', col: '#eab308', time: '21:12',
+      sub: 'КУ ПАЦАНЫ ЧЕ РАЗДАТЬ?',
+      msgs: [
+        { t: 'post', txt: 'Офиц. канал: @standHide ✅\nПоддержка: @standHideSupportBot 🍒' },
+        { t: 'poll', q: 'КУ ПАЦАНЫ ЧЕ РАЗДАТЬ? 🆕', opts: [{ l: 'НФТ 🤡', v: 9 }, { l: 'МЕДВЕДЕЙ 😮', v: 4 }], voted: 1 }
+      ]
+    },
+    {
+      id: 'aszkery', cat: 'channel', title: 'aszkery | StandKnife', av: 'AS', col: '#d97706', time: '21:15',
+      sub: 'Скоро сделаю рг на нфт, ждите 🥵',
+      msgs: [{ t: 'post', txt: 'Скоро сделаю рг на нфт, ждите 🥵' }]
+    },
+    {
+      id: 'astra', cat: 'personal', title: 'Astra', av: 'AS', col: '#52525b', time: '21:26',
+      sub: 'Да нет?',
+      msgs: [{ t: 'in', txt: 'Да нет?' }]
+    },
+    {
+      id: 'ilya', cat: 'personal', title: 'Илья', av: 'ИЛ', col: '#dc2626', time: '21:05',
+      sub: 'Мне выпал Tama Gadget • 392 ⭐!',
+      msgs: [{ t: 'in', txt: 'Мне выпал Tama Gadget • 392 ⭐!' }]
+    }
+  ];
+
+  function renderList() {
+    var box = document.getElementById('chat-list');
+    box.innerHTML = '';
+    for (var i = 0; i < chats.length; i++) {
+      var c = chats[i];
+      if (filter !== 'all' && c.cat !== filter) continue;
+      box.innerHTML += '<div class="row" onclick="openChat(\'' + c.id + '\')">' +
+        '<div class="av" style="background:' + c.col + '">' + c.av + '</div>' +
+        '<div class="row-body">' +
+          '<div class="row-top"><span class="row-title">' + c.title + '</span><span class="row-time">' + c.time + '</span></div>' +
+          '<div class="row-sub">' + c.sub + '</div>' +
+        '</div></div>';
+    }
+  }
+
+  function setF(f) {
+    filter = f;
+    document.getElementById('f-all').className = f === 'all' ? 'seg-btn active' : 'seg-btn';
+    document.getElementById('f-pers').className = f === 'personal' ? 'seg-btn active' : 'seg-btn';
+    renderList();
+  }
+
+  function switchTab(t) {
+    document.getElementById('tab-view-chats').style.display = t === 'chats' ? 'flex' : 'none';
+    document.getElementById('tab-view-settings').style.display = t === 'settings' ? 'flex' : 'none';
+    document.getElementById('tb-chats').className = t === 'chats' ? 'tab active' : 'tab';
+    document.getElementById('tb-set').className = t === 'settings' ? 'tab active' : 'tab';
+  }
+
+  function openChat(id) {
+    curId = id;
+    var c = chats.find(function(x) { return x.id === id; });
+    document.getElementById('c-title').innerText = c.title;
+    document.getElementById('c-sub').innerText = c.cat === 'channel' ? 'канал' : 'в сети';
+    document.getElementById('scr-main').classList.remove('active');
+    document.getElementById('scr-chat').classList.add('active');
+    renderMsgs();
+  }
+
+  function goBack() {
+    document.getElementById('scr-chat').classList.remove('active');
+    document.getElementById('scr-main').classList.add('active');
+    renderList();
+  }
+
+  function renderMsgs() {
+    var box = document.getElementById('msgs');
+    var c = chats.find(function(x) { return x.id === curId; });
+    box.innerHTML = '';
+    for (var i = 0; i < c.msgs.length; i++) {
+      var m = c.msgs[i];
+      if (m.t === 'post') {
+        box.innerHTML += '<div class="card" style="white-space:pre-line;">' + m.txt + '</div>';
+      } else if (m.t === 'poll') {
+        var tot = m.opts[0].v + m.opts[1].v;
+        var p0 = Math.round((m.opts[0].v / tot) * 100);
+        var p1 = 100 - p0;
+        box.innerHTML += '<div class="card"><b>' + m.q + '</b><div style="font-size:12px;color:#8e8e93;">Анонимная викторина</div>' +
+          '<div class="poll-opt" onclick="vote(' + i + ',0)"><div>' + p0 + '% ' + m.opts[0].l + ' (' + m.opts[0].v + ')</div><div class="poll-bar"><div class="poll-fill" style="width:' + p0 + '%;background:#ff3b30;"></div></div></div>' +
+          '<div class="poll-opt" onclick="vote(' + i + ',1)"><div>' + p1 + '% ' + m.opts[1].l + ' (' + m.opts[1].v + ')</div><div class="poll-bar"><div class="poll-fill" style="width:' + p1 + '%;background:#0a84ff;"></div></div></div>' +
+          '</div>';
+      } else if (m.t === 'gift') {
+        box.innerHTML += '<div class="gift-card" style="' + (m.bg ? 'background:' + m.bg : '') + '"><div style="font-size:11px;font-weight:700;">' + (m.nft ? 'КОЛЛЕКЦИОННЫЙ NFT' : 'ПОДАРОК') + '</div><div style="font-size:46px;margin:6px 0;">' + m.e + '</div><b>' + m.n + '</b><div style="color:#fde047;font-size:13px;">⭐ ' + m.p + '</div></div>';
+      } else {
+        box.innerHTML += '<div class="msg ' + m.t + '">' + m.txt + '</div>';
+      }
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function vote(mi, oi) {
+    var c = chats.find(function(x) { return x.id === curId; });
+    var p = c.msgs[mi];
+    p.opts[p.voted].v--;
+    p.voted = oi;
+    p.opts[oi].v++;
+    renderMsgs();
+  }
+
+  function send() {
+    var inp = document.getElementById('inp');
+    var v = inp.value.trim();
+    if (!v) return;
+    inp.value = '';
+    var c = chats.find(function(x) { return x.id === curId; });
+    c.msgs.push({ t: c.cat === 'channel' ? 'post' : 'out', txt: v });
+    c.sub = v;
+    renderMsgs();
+  }
+
+  function openModal(id) {
+    if (id === 'm-gift') {
+      var g = document.getElementById('g-grid');
+      g.innerHTML = '';
+      for (var i = 0; i < gifts.length; i++) {
+        g.innerHTML += '<div class="item ' + (i === selGift ? 'sel' : '') + '" onclick="selGift=' + i + ';openModal(\'m-gift\')">' +
+          '<div style="font-size:28px;">' + gifts[i].e + '</div><div style="font-size:11px;font-weight:700;">' + gifts[i].n + '</div><div style="font-size:11px;color:#facc15;">⭐ ' + gifts[i].p + '</div></div>';
+      }
+    }
+    if (id === 'm-nft') {
+      var mg = document.getElementById('my-grid');
+      mg.innerHTML = '';
+      for (var j = 0; j < myGifts.length; j++) {
+        mg.innerHTML += '<div class="item"><div style="font-size:28px;">' + myGifts[j].e + '</div><div style="font-size:11px;">' + myGifts[j].n + '</div></div>';
+      }
+    }
+    document.getElementById(id).style.display = 'flex';
+  }
+
+  function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+  function sendGift() {
+    var item = gifts[selGift];
+    if (stars < item.p) return alert('Недостаточно Stars!');
+    stars -= item.p;
+    document.getElementById('bal').innerText = '⭐ ' + stars;
+    var c = chats.find(function(x) { return x.id === curId; });
+    c.msgs.push({ t: 'gift', e: item.e, n: item.n, p: item.p, nft: item.nft, bg: item.bg || '' });
+    c.sub = '🎁 ' + item.n;
+    closeModal('m-gift');
+    renderMsgs();
+  }
+
+  function addS(n) {
+    stars += n;
+    document.getElementById('bal').innerText = '⭐ ' + stars;
+    closeModal('m-stars');
+  }
+
+  function saveName() {
+    var n = document.getElementById('new-name').value.trim();
+    if (n) document.getElementById('p-name').innerHTML = n + ' <span style="border:1px solid #ff3b30; color:#ff3b30; font-size:10px; padding:1px 4px; border-radius:4px;">SCAM</span>';
+    closeModal('m-prof');
+  }
+
+  renderList();
+</script>
+</body>
+</html>
