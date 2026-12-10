@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skamgram — iOS Style Messenger, NFT & Polls</title>
+<style>
+  :root {
+    --bg-black: #000000;
+    --bg-card: #1c1c1e;
+    --bg-card-hover: #2c2c2e;
+    --bg-input: #1c1c1e;
+    --border-sep: #2c2c2e;
+    --text-main: #ffffff;
+    --text-muted: #8e8e93;
+    --ios-blue: #0a84ff;
+    --ios-green: #30d158;
+    --ios-red: #ff3b30;
+    --msg-in: #1c1c1e;
+    --msg-out: #2b5278;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+  }
+
+  body {
+    background: #09090b;
+    color: var(--text-main);
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Левая колонка (iOS экран) */
+  .sidebar {
+    width: 390px;
+    background: var(--bg-black);
+    border-right: 1px solid var(--border-sep);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    position: relative;
+  }
+
+  .ios-top-bar {
+    padding: 12px 16px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0, 0, 0, 0.92);
+  }
+
+  .ios-pill-btn {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: none;
+    padding: 6px 14px;
+    border-radius: 18px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .ios-title-center {
+    font-size: 17px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ios-circle-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: none;
+    color: var(--ios-blue);
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  /* Переключатель Все / Личные */
+  .ios-segment-wrap {
+    padding: 4px 16px 10px;
+  }
+
+  .ios-segment {
+    background: var(--bg-card);
+    border-radius: 18px;
+    padding: 2px;
+    display: flex;
+  }
+
+  .seg-btn {
+    flex: 1;
+    padding: 6px 0;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-radius: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: 0.15s;
+  }
+
+  .seg-btn.active {
+    background: #3a3a3c;
+    color: #fff;
+  }
+
+  .seg-badge {
+    background: var(--ios-blue);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  /* Поиск */
+  .ios-search-wrap {
+    padding: 0 16px 10px;
+  }
+
+  .ios-search {
+    width: 100%;
+    background: var(--bg-card);
+    border: none;
+    border-radius: 10px;
+    padding: 8px 12px;
+    color: #fff;
+    font-size: 15px;
+    outline: none;
+  }
+
+  /* Контейнер экранов левой панели */
+  .side-view {
+    flex: 1;
+    overflow-y: auto;
+    display: none;
+    flex-direction: column;
+  }
+  .side-view.active {
+    display: flex;
+  }
+
+  /* Список чатов в стиле iOS */
+  .chat-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 16px;
+    cursor: pointer;
+    position: relative;
+  }
+  .chat-row:hover { background: #141416; }
+  .chat-row.active { background: #222225; }
+
+  .chat-row::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    left: 78px;
+    height: 1px;
+    background: #1c1c1e;
+  }
+
+  .avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 19px;
+    color: #fff;
+    flex-shrink: 0;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  .chat-body { flex: 1; min-width: 0; }
+  .chat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3px;
+  }
+
+  .chat-title {
+    font-weight: 600;
+    font-size: 15.5px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .chat-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .checks { color: var(--ios-blue); font-size: 12px; font-weight: 700; }
+
+  .chat-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chat-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .unread-pill {
+    background: var(--ios-blue);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 12px;
+    flex-shrink: 0;
+  }
+  .unread-pill.muted { background: #3a3a3c; color: #fff; }
+  .pin-icon { font-size: 13px; color: var(--text-muted); flex-shrink: 0; }
+
+  /* Бейдж SCAM как на скриншоте */
+  .scam-badge {
+    border: 1px solid #ff3b30;
+    color: #ff3b30;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 4px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  /* Вкладка Настройки (iOS Grouped List) */
+  .settings-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px 16px 20px;
+    background: linear-gradient(180deg, #1f242d 0%, #000000 100%);
+  }
+
+  .hero-name {
+    font-size: 24px;
+    font-weight: 700;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hero-phone {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .ios-group {
+    background: var(--bg-card);
+    border-radius: 12px;
+    margin: 0 16px 16px;
+    overflow: hidden;
+  }
+
+  .ios-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-bottom: 1px solid #2c2c2e;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  .ios-cell:last-child { border-bottom: none; }
+  .ios-cell:hover { background: var(--bg-card-hover); }
+
+  .cell-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .cell-right {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Нижний Tab Bar как на скриншоте iOS */
+  .ios-tabbar {
+    height: 62px;
+    background: rgba(18, 18, 20, 0.96);
+    border-top: 1px solid var(--border-sep);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding-bottom: 6px;
+  }
+
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+    padding: 4px 12px;
+  }
+  .tab-item.active { color: var(--ios-blue); }
+
+  .tab-icon { font-size: 21px; position: relative; }
+  .tab-badge {
+    position: absolute;
+    top: -3px;
+    right: -14px;
+    background: var(--ios-red);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 10px;
+  }
+
+  /* Правая область (Чат / Канал) */
+  .main-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: #0b0b0d;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 22px 22px;
+    position: relative;
+  }
+
+  .main-header {
+    height: 58px;
+    background: rgba(24, 24, 27, 0.95);
+    border-bottom: 1px solid var(--border-sep);
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .header-center {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+
+  .header-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+  .header-sub { font-size: 12px; color: var(--text-muted); }
+
+  /* Закреплённый бар сверху в канале (как на 9 скриншоте) */
+  .pinned-bar {
+    background: rgba(28, 28, 30, 0.96);
+    border-bottom: 1px solid var(--border-sep);
+    padding: 8px 16px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .pinned-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-left: 3px solid var(--ios-blue);
+    padding-left: 10px;
+  }
+
+  .btn-participate {
+    background: var(--ios-blue);
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-participate.joined {
+    background: #2c2c2e;
+    color: #30d158;
+  }
+
+  .messages-box {
+    flex: 1;
+    padding: 18px 8%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .msg {
+    max-width: 68%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 15px;
+    line-height: 1.4;
+    word-wrap: break-word;
+    user-select: text;
+  }
+  .msg.in { align-self: flex-start; background: var(--msg-in); border-bottom-left-radius: 4px; }
+  .msg.out { align-self: flex-end; background: var(--msg-out); border-bottom-right-radius: 4px; }
+
+  .msg-time { font-size: 11px; color: rgba(255,255,255,0.55); text-align: right; margin-top: 4px; }
+
+  /* Посты канала и опросы как на 9 скриншоте */
+  .channel-card {
+    align-self: flex-start;
+    width: 100%;
+    max-width: 460px;
+    background: #1c1c1e;
+    border-radius: 16px;
+    padding: 12px 14px;
+    position: relative;
+    user-select: text;
+  }
+
+  .forward-tag {
+    font-size: 12px;
+    color: #a855f7;
+    font-weight: 600;
+    margin-bottom: 6px;
+    border-left: 2px solid #a855f7;
+    padding-left: 8px;
+  }
+
+  .poll-box {
+    margin-top: 10px;
+  }
+  .poll-type {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .poll-option {
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .poll-opt-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+  .poll-bar-bg {
+    height: 6px;
+    background: #2c2c2e;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-left: 28px;
+  }
+  .poll-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s;
+  }
+  .poll-footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  .post-bottom-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #2c2c2e;
+    font-size: 13px;
+    color: var(--ios-blue);
+    font-weight: 600;
+  }
+
+  .full-card-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px;
+    background: rgba(255,255,255,0.08);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+
+  /* Подарки и NFT */
+  .gift-bubble {
+    width: 255px;
+    background: #1c1c1e;
+    border: 1px solid #2c2c2e;
+    border-radius: 16px;
+    padding: 15px;
+    text-align: center;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+  .nft-ribbon {
+    position: absolute;
+    top: 10px;
+    right: -28px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fde047;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 3px 32px;
+    transform: rotate(35deg);
+  }
+  .gift-emoji { font-size: 54px; margin: 6px 0; display: inline-block; }
+
+  /* Нижняя панель ввода */
+  .input-bar {
+    background: #18181a;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-top: 1px solid var(--border-sep);
+  }
+
+  .input-pill {
+    flex: 1;
+    background: #262629;
+    border-radius: 20px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .msg-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 15px;
+    outline: none;
+  }
+
+  .icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .icon-btn:hover { color: #fff; }
+
+  .btn-gift-top {
+    background: linear-gradient(90deg, #f59e0b, #eab308);
+    color: #000;
+    border: none;
+    padding: 7px 13px;
+    border-radius: 16px;
+    font-weight: 800;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  /* Модалки */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  .modal-card {
+    width: 92%;
+    max-width: 520px;
+    background: #1c1c1e;
+    color: #fff;
+    border: 1px solid #2c2c2e;
+    border-radius: 18px;
+    padding: 20px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2c2c2e;
+  }
+
+  .close-btn {
+    background: #2c2c2e;
+    border: none;
+    color: #fff;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .store-item {
+    background: #2c2c2e;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .store-item.selected { border-color: #facc15; }
+
+  .nft-tag-mini {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fde047;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 5px;
+    border-radius: 5px;
+  }
+
+  .form-input {
+    width: 100%;
+    background: #2c2c2e;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 12px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 12px;
+    background: var(--ios-blue);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .sub-tab-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 10px;
+    border: none;
+    background: #2c2c2e;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-tab-btn.active { background: var(--ios-blue); color: #fff; }
+</style>
+</head>
+<body>
+
+  <!-- ЛЕВАЯ КОЛОНКА (iOS TELEGRAM) -->
+  <div class="sidebar">
+    <!-- Верхняя шапка для Чатов -->
+    <div id="header-chats-mode">
+      <div class="ios-top-bar">
+        <button class="ios-pill-btn" onclick="openProfileEditModal()">Изм.</button>
+        <div class="ios-title-center">
+          <span>Skamgram</span>
+          <span style="font-size:12px; color:#facc15; font-weight:800;" id="top-stars-badge">⭐ 2500</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="ios-circle-btn" onclick="openModal('stars-modal')" title="Пополнить Stars">+</button>
+          <button class="ios-circle-btn" onclick="openModal('new-msg-modal')" title="Написать сообщение">📝</button>
+        </div>
+      </div>
+
+      <div class="ios-segment-wrap">
+        <div class="ios-segment">
+          <div class="seg-btn active" id="seg-all" onclick="setFilter('all')">Все</div>
+          <div class="seg-btn" id="seg-personal" onclick="setFilter('personal')">
+            Личные <span class="seg-badge">1</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ios-search-wrap">
+        <input type="text" class="ios-search" id="search-input" placeholder="🔍 Поиск" oninput="renderChatList()">
+      </div>
+    </div>
+
+    <!-- ЭКРАН 1: ЧАТЫ -->
+    <div class="side-view active" id="view-chats">
+      <div id="chat-list"></div>
+    </div>
+
+    <!-- ЭКРАН 2: НАСТРОЙКИ И ПРОФИЛЬ (КАК НА СКРИНАХ 4-8) -->
+    <div class="side-view" id="view-settings">
+      <div class="ios-top-bar" style="background:transparent;">
+        <button class="ios-circle-btn" onclick="openModal('nft-modal')" title="Мои NFT">💎</button>
+        <div style="display:flex; gap:8px;">
+          <button class="ios-pill-btn" onclick="openProfileEditModal()">Изм.</button>
+        </div>
+      </div>
+
+      <div class="settings-hero">
+        <div class="avatar" id="settings-avatar" style="width:88px; height:88px; font-size:32px; cursor:pointer;" onclick="openProfileEditModal()"></div>
+        <div class="hero-name">
+          <span id="prof-display-name">minion</span>
+          <span class="scam-badge">SCAM</span>
+          <span id="prof-prem-emoji"></span>
+        </div>
+        <div class="hero-phone" id="prof-phone-line">+7 960 828 1905 • @minionPopka</div>
+      </div>
+
+      <div class="ios-group">
+        <div class="ios-cell" onclick="openModal('premium-modal')">
+          <div class="cell-icon" style="background:#a855f7;">😀</div>
+          <span style="color:#0a84ff;">Сменить эмодзи-статус</span>
+        </div>
+        <div class="ios-cell" onclick="openProfileEditModal()">
+          <div class="cell-icon" style="background:#3b82f6;">🎨</div>
+          <span style="color:#0a84ff;">Изменить цвет профиля</span>
+        </div>
+        <div class="ios-cell" onclick="openProfileEditModal()">
+          <div class="cell-icon" style="background:#0ea5e9;">📷</div>
+          <span style="color:#0a84ff;">Изменить фотографию</span>
+        </div>
+      </div>
+
+      <div class="ios-group">
+        <div class="ios-cell" onclick="openProfileEditModal()">
+          <div class="cell-icon" style="background:#ff3b30;">👤</div>
+          <span>Мой профиль</span>
+          <span class="cell-right">›</span>
+        </div>
+        <div class="ios-cell" onclick="openModal('nft-modal')">
+          <div class="cell-icon" style="background:#f59e0b;">💎</div>
+          <span>Мои подарки и NFT</span>
+          <span class="cell-right"><b id="settings-nft-cnt" style="color:#fff;">2</b> ›</span>
+        </div>
+        <div class="ios-cell" onclick="selectChat('saved'); switchBottomTab('chats')">
+          <div class="cell-icon" style="background:#0a84ff;">🔖</div>
+          <span>Избранное</span>
+          <span class="cell-right">›</span>
+        </div>
+      </div>
+
+      <div class="ios-group">
+        <div class="ios-cell" onclick="openModal('premium-modal')">
+          <div class="cell-icon" style="background:linear-gradient(135deg,#6366f1,#ec4899);">⭐</div>
+          <span>Skamgram Premium</span>
+          <span class="cell-right" id="settings-prem-status">100 ⭐ ›</span>
+        </div>
+        <div class="ios-cell" onclick="openModal('stars-modal')">
+          <div class="cell-icon" style="background:#eab308;">🌟</div>
+          <span>Мои Звёзды (Stars)</span>
+          <span class="cell-right"><b id="settings-stars-bal" style="color:#facc15;">2500</b> ⭐ ›</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 3: НОВОСТИ / КАНАЛЫ -->
+    <div class="side-view" id="view-news">
+      <div class="ios-top-bar">
+        <span style="font-weight:700; font-size:17px;">Лента каналов</span>
+      </div>
+      <div style="padding:14px;">
+        <div class="channel-card" style="margin-bottom:12px;">
+          <div style="font-weight:700; color:#0a84ff; margin-bottom:4px;">Holly | StandKnife</div>
+          <div style="font-size:14px;">КУ ПАЦАНЫ ЧЕ РАЗДАТЬ? 🆕 Заходите в канал и голосуйте в опросе за НФТ или Медведей!</div>
+          <button class="full-card-btn" onclick="selectChat('holly'); switchBottomTab('chats')">Перейти в канал</button>
+        </div>
+        <div class="channel-card">
+          <div style="font-weight:700; color:#0a84ff; margin-bottom:4px;">aszkery | StandKnife</div>
+          <div style="font-size:14px;">Скоро сделаю рг на нфт, ждите 🥵</div>
+          <button class="full-card-btn" onclick="selectChat('aszkery'); switchBottomTab('chats')">Перейти в канал</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ЭКРАН 4: ЗВОНКИ -->
+    <div class="side-view" id="view-calls">
+      <div class="ios-top-bar">
+        <span style="font-weight:700; font-size:17px;">Недавние звонки</span>
+      </div>
+      <div style="padding:40px 20px; text-align:center; color:var(--text-muted);">
+        <div style="font-size:40px; margin-bottom:10px;">📞</div>
+        <div>Здесь будут отображаться ваши звонки в Skamgram.</div>
+      </div>
+    </div>
+
+    <!-- НИЖНИЙ TAB BAR (Звонки, Новости, Чаты 21, Настройки 120) -->
+    <div class="ios-tabbar">
+      <div class="tab-item" id="tab-calls" onclick="switchBottomTab('calls')">
+        <div class="tab-icon">📞</div>
+        <span>Звонки</span>
+      </div>
+      <div class="tab-item" id="tab-news" onclick="switchBottomTab('news')">
+        <div class="tab-icon">📰</div>
+        <span>Новости</span>
+      </div>
+      <div class="tab-item active" id="tab-chats" onclick="switchBottomTab('chats')">
+        <div class="tab-icon">💬<span class="tab-badge">21</span></div>
+        <span>Чаты</span>
+      </div>
+      <div class="tab-item" id="tab-settings" onclick="switchBottomTab('settings')">
+        <div class="tab-icon">⚙️<span class="tab-badge">120</span></div>
+        <span>Настройки</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ПРАВАЯ ОБЛАСТЬ (ОТКРЫТЫЙ ЧАТ ИЛИ КАНАЛ) -->
+  <div class="main-area">
+    <div class="main-header">
+      <div class="header-center" onclick="openChatEditModal()">
+        <div class="avatar" id="head-avatar" style="width:40px; height:40px; font-size:15px;"></div>
+        <div>
+          <div class="header-title" id="head-name"></div>
+          <div class="header-sub" id="head-sub"></div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button class="ios-pill-btn" onclick="openModal('poll-modal')" title="Создать опрос или викторину">📊 Опрос</button>
+        <button class="btn-gift-top" onclick="openGiftModal('shop')">🎁 Подарить / NFT</button>
+      </div>
+    </div>
+
+    <!-- Закреплённое сообщение в канале (как на 9 скрине) -->
+    <div class="pinned-bar" id="pinned-bar">
+      <div class="pinned-left">
+        <div>
+          <div style="font-size:12px; font-weight:700; color:#0a84ff;">Закреплённое сообщение</div>
+          <div style="font-size:13px; color:#fff;">🎉 РОЗЫГРЫШ НА НФТ И ЗВЁЗДЫ...</div>
+        </div>
+      </div>
+      <button class="btn-participate" id="btn-pin-join" onclick="togglePinJoin()">Участвую! (38)</button>
+    </div>
+
+    <div class="messages-box" id="messages-box"></div>
+
+    <div class="input-bar">
+      <button class="icon-btn" onclick="openGiftModal('shop')" title="Отправить подарок или NFT">📎</button>
+      <div class="input-pill">
+        <input type="text" class="msg-input" id="msg-input" placeholder="Сообщение..." onkeydown="if(event.key==='Enter') sendMessage()">
+        <button class="icon-btn" onclick="openGiftModal('shop')" title="Магазин подарков">🎁</button>
+      </div>
+      <button class="ios-circle-btn" style="background:var(--ios-blue); color:#fff;" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: ПОДАРКИ И NFT (1: ПОДАРОК 15⭐, 2: NFT 1000⭐, 3: NFT 395⭐ + НОВЫЕ) -->
+  <div class="modal" id="gift-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🎁 Подарить: <span id="gift-recipient-lbl" style="color:#0a84ff;"></span></h3>
+        <button class="close-btn" onclick="closeModal('gift-modal')">✕</button>
+      </div>
+
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" id="gtab-shop" onclick="switchGiftTab('shop')">🛍️ Магазин подарков и NFT</button>
+        <button class="sub-tab-btn" id="gtab-inv" onclick="switchGiftTab('inv')">🎒 Моя коллекция (<span id="inv-tab-cnt">0</span>)</button>
+      </div>
+
+      <div class="grid-3" id="gifts-catalog"></div>
+
+      <input type="text" class="form-input" id="gift-note" placeholder="Подпись к подарку...">
+      <button class="btn-primary" id="btn-confirm-gift" style="background:linear-gradient(90deg,#f59e0b,#eab308); color:#000;" onclick="confirmSendGift()">
+        ПОДАРИТЬ
+      </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: НАПИСАТЬ СООБЩЕНИЕ / СОЗДАТЬ ГРУППУ ИЛИ КАНАЛ (СКРИН 3) -->
+  <div class="modal" id="new-msg-modal">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-head">
+        <h3>Написать сообщение</h3>
+        <button class="close-btn" onclick="closeModal('new-msg-modal')">✕</button>
+      </div>
+
+      <div class="ios-group" style="margin:0 0 14px;">
+        <div class="ios-cell" onclick="createNewEntity('group')">
+          <span style="color:#0a84ff; font-size:18px;">👥</span>
+          <span style="color:#0a84ff; font-weight:600;">Создать группу</span>
+        </div>
+        <div class="ios-cell" onclick="createNewEntity('personal')">
+          <span style="color:#0a84ff; font-size:18px;">👤</span>
+          <span style="color:#0a84ff; font-weight:600;">Создать контакт</span>
+        </div>
+        <div class="ios-cell" onclick="createNewEntity('channel')">
+          <span style="color:#0a84ff; font-size:18px;">📢</span>
+          <span style="color:#0a84ff; font-weight:600;">Создать канал</span>
+        </div>
+      </div>
+
+      <div id="quick-contacts-list"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: РЕДАКТИРОВАНИЕ ПРОФИЛЯ (СКРИН 7-8) -->
+  <div class="modal" id="profile-edit-modal">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-head">
+        <h3>Мой профиль</h3>
+        <button class="close-btn" onclick="closeModal('profile-edit-modal')">✕</button>
+      </div>
+
+      <div style="display:flex; flex-direction:column; align-items:center; margin-bottom:14px;">
+        <div class="avatar" id="edit-prof-av" style="width:82px; height:82px; font-size:30px; margin-bottom:8px;"></div>
+        <label style="color:#0a84ff; font-size:14px; font-weight:600; cursor:pointer;">
+          Изменить фотографию
+          <input type="file" accept="image/*" style="display:none;" onchange="uploadAvatar(event, 'me')">
+        </label>
+      </div>
+
+      <input type="text" class="form-input" id="edit-prof-name" placeholder="Имя">
+      <input type="text" class="form-input" id="edit-prof-bio" placeholder="О себе">
+      <input type="text" class="form-input" id="edit-prof-bday" placeholder="День рождения">
+      <input type="text" class="form-input" id="edit-prof-user" placeholder="Имя пользователя (@username)">
+
+      <button class="btn-primary" onclick="saveProfileEdit()">Сохранить</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: СОЗДАТЬ ОПРОС / ВИКТОРИНУ -->
+  <div class="modal" id="poll-modal">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-head">
+        <h3>📊 Новая викторина / опрос</h3>
+        <button class="close-btn" onclick="closeModal('poll-modal')">✕</button>
+      </div>
+      <input type="text" class="form-input" id="poll-q" placeholder="Вопрос (например: КУ ПАЦАНЫ ЧЕ РАЗДАТЬ?)">
+      <input type="text" class="form-input" id="poll-opt1" placeholder="Вариант 1 (например: НФТ)">
+      <input type="text" class="form-input" id="poll-opt2" placeholder="Вариант 2 (например: МЕДВЕДЕЙ)">
+      <button class="btn-primary" onclick="publishPoll()">Опубликовать опрос</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: МОИ NFT -->
+  <div class="modal" id="nft-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>💎 Мои подарки и NFT</h3>
+        <button class="close-btn" onclick="closeModal('nft-modal')">✕</button>
+      </div>
+      <div class="grid-2" id="my-nft-grid"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: PREMIUM ЗА 100 ЗВЁЗД -->
+  <div class="modal" id="premium-modal">
+    <div class="modal-card" style="max-width:420px; text-align:center;">
+      <div class="modal-head">
+        <h3>⭐ Skamgram Premium</h3>
+        <button class="close-btn" onclick="closeModal('premium-modal')">✕</button>
+      </div>
+      <div style="font-size:48px; margin:8px 0;">🌟</div>
+      <p style="font-size:14px; color:var(--text-muted); margin-bottom:14px;">
+        Эксклюзивные эмодзи-статусы возле имени и значок Premium!
+      </p>
+      <div id="prem-emoji-picker" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:14px;"></div>
+      <button class="btn-primary" style="background:linear-gradient(90deg,#6366f1,#ec4899);" id="btn-buy-prem" onclick="buyPremium()">
+        Активировать за 100 ⭐
+      </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: ПОПОЛНЕНИЕ STARS -->
+  <div class="modal" id="stars-modal">
+    <div class="modal-card" style="max-width:400px;">
+      <div class="modal-head">
+        <h3>⭐ Пополнение Stars</h3>
+        <button class="close-btn" onclick="closeModal('stars-modal')">✕</button>
+      </div>
+      <div class="grid-3">
+        <div class="store-item" onclick="addStars(500)"><div style="font-size:24px;">⭐</div><b>+500 ⭐</b></div>
+        <div class="store-item" onclick="addStars(1500)"><div style="font-size:24px;">🌟</div><b>+1500 ⭐</b></div>
+        <div class="store-item" onclick="addStars(5000)"><div style="font-size:24px;">💫</div><b>+5000 ⭐</b></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // КАТАЛОГ ПОДАРКОВ И NFT ПО ВАШЕМУ ТЗ:
+  // 1-й: обычный подарок за 15 звезд
+  // 2-й: NFT за 1000 звезд
+  // 3-й: NFT за 395 звезд
+  // + добавлены ещё NFT и подарки!
+  const giftsCatalog = [
+    { id: 'skater', emoji: '🛹', name: 'Skater', price: 15, isNft: false },
+    { id: 'pepe', emoji: '🐸', name: 'Plush Pepe', price: 1000, isNft: true, bg: 'linear-gradient(135deg, #10b981, #065f46)', model: 'Emerald Crown' },
+    { id: 'cap', emoji: '🧢', name: 'Founder Cap', price: 395, isNft: true, bg: 'linear-gradient(135deg, #2563eb, #1e1b4b)', model: 'Midnight Blue' },
+    { id: 'tama', emoji: '🎮', name: 'Tama Gadget', price: 392, isNft: true, bg: 'linear-gradient(135deg, #f59e0b, #b45309)', model: 'Retro Gold' },
+    { id: 'crystal', emoji: '💎', name: 'TON Crystal', price: 1200, isNft: true, bg: 'linear-gradient(135deg, #9333ea, #ec4899)', model: 'Cosmic Prism' },
+    { id: 'dragon', emoji: '🐉', name: 'Cyber Dragon', price: 1500, isNft: true, bg: 'linear-gradient(135deg, #dc2626, #4c1d95)', model: 'Inferno Scale' },
+    { id: 'watch', emoji: '⌚', name: 'Swiss Chronos', price: 850, isNft: true, bg: 'linear-gradient(135deg, #0ea5e9, #0f172a)', model: 'Arctic Steel' },
+    { id: 'bear', emoji: '🧸', name: 'Плюшевый мишка', price: 15, isNft: false },
+    { id: 'rose', emoji: '🌹', name: 'Алая роза', price: 25, isNft: false },
+    { id: 'cake', emoji: '🎂', name: 'Праздничный торт', price: 50, isNft: false },
+    { id: 'trophy', emoji: '🏆', name: 'Золотой кубок', price: 100, isNft: false },
+    { id: 'rocket', emoji: '🚀', name: 'Звёздная ракета', price: 200, isNft: false }
+  ];
+
+  const premEmojis = ['🦄', '👾', '🐉', '👑', '⚡', '💎', '🛸', '🔥'];
+
+  const initialChats = [
+    {
+      id: 'aszkery',
+      category: 'channel',
+      name: 'aszkery | StandKnife',
+      initials: 'AS',
+      color: '#d97706',
+      avatarImg: null,
+      sub: '12 450 подписчиков',
+      time: '21:15',
+      pinned: true,
+      readCheck: true,
+      unread: 0,
+      preview: 'Скоро сделаю рг на нфт, ждите 🥵',
+      messages: [
+        { kind: 'text', out: false, text: 'Скоро сделаю рг на нфт, ждите 🥵', time: '21:15' }
+      ]
+    },
+    {
+      id: 'holly',
+      category: 'channel',
+      name: 'Holly | StandKnife',
+      initials: 'HL',
+      color: '#eab308',
+      avatarImg: null,
+      sub: 'соединение...',
+      time: '21:12',
+      pinned: true,
+      readCheck: true,
+      unread: 0,
+      hasPinBanner: true,
+      preview: '➥ КУ ПАЦАНЫ ЧЕ РАЗДАТЬ? 🆕',
+      messages: [
+        {
+          kind: 'post',
+          text: 'Офиц. канал: @standHide ✅\n\nПоддержка:\n@standHideSupportBot 🍒',
+          views: '10',
+          time: '20:18',
+          comments: 1
+        },
+        {
+          kind: 'post',
+          forwarded: 'aszkery | StandKnife (Best Random B...',
+          text: 'Фаст рг на Мишку\nИтоги на 63 участника',
+          views: '3',
+          time: '20:57',
+          actionBtn: 'Участвовать (8)'
+        },
+        {
+          kind: 'poll',
+          forwarded: 'aszkery | StandKnife (minion)',
+          question: 'КУ ПАЦАНЫ ЧЕ РАЗДАТЬ? 🆕',
+          options: [
+            { text: 'НФТ 🤡', votes: 9, color: '#ff3b30' },
+            { text: 'МЕДВЕДЕЙ 😮', votes: 4, color: '#0a84ff' }
+          ],
+          votedIndex: 1,
+          views: '4',
+          time: '21:12',
+          comments: 1
+        }
+      ]
+    },
+    {
+      id: 'holly_trade',
+      category: 'channel',
+      name: 'Holly Trade | StandKnife',
+      initials: 'HT',
+      color: '#10b981',
+      avatarImg: null,
+      sub: '8 900 подписчиков',
+      time: '21:10',
+      pinned: true,
+      readCheck: true,
+      unread: 0,
+      preview: '📈 СХЕМА ДНЯ: КАК ПРОВЕРИТЬ ЛИКВИДНОСТЬ...',
+      messages: [
+        { kind: 'post', text: '📈 СХЕМА ДНЯ: КАК ПРОВЕРИТЬ ЛИКВИДНОСТЬ ЗА 10 СЕКУНД И НЕ СЛИТЬ БАЛАНС.', views: '215', time: '21:10', comments: 4 }
+      ]
+    },
+    {
+      id: 'astra',
+      category: 'personal',
+      name: 'Astra',
+      initials: 'AS',
+      color: '#52525b',
+      avatarImg: null,
+      sub: 'был(а) недавно',
+      time: '21:26',
+      pinned: false,
+      unread: 5,
+      preview: 'Да нет?',
+      messages: [
+        { kind: 'text', out: false, text: 'Да нет?', time: '21:26' }
+      ]
+    },
+    {
+      id: 'ilya',
+      category: 'personal',
+      name: 'Илья',
+      initials: 'ИЛ',
+      color: '#dc2626',
+      avatarImg: null,
+      sub: 'был(а) 1 час назад',
+      time: '21:05',
+      pinned: false,
+      unread: 0,
+      preview: '🎁 Мне выпал Tama Gadget • 392 ⭐!',
+      messages: [
+        {
+          kind: 'gift',
+          out: false,
+          gift: { uid: 'tama_392', emoji: '🎮', name: 'Tama Gadget', price: 392, isNft: true, num: 392, bg: 'linear-gradient(135deg, #f59e0b, #b45309)', model: 'Retro Gold' },
+          claimed: false,
+          note: 'Мне выпал Tama Gadget • 392 ⭐! Забирай в коллекцию!',
+          time: '21:05'
+        }
+      ]
+    },
+    {
+      id: 'ksusha',
+      category: 'personal',
+      name: 'Крестная Ксюша',
+      initials: 'КК',
+      color: '#ec4899',
+      avatarImg: null,
+      sub: 'был(а) 1 час назад',
+      time: '20:30',
+      pinned: false,
+      unread: 0,
+      preview: 'Привет! Как дела?',
+      messages: [
+        { kind: 'text', out: false, text: 'Привет! Как дела?', time: '20:30' }
+      ]
+    },
+    {
+      id: 'saved',
+      category: 'personal',
+      name: 'Избранное',
+      initials: '🔖',
+      color: '#0a84ff',
+      avatarImg: null,
+      sub: 'облачное хранилище',
+      time: '18:00',
+      pinned: false,
+      unread: 0,
+      preview: 'Сохранённые подарки и заметки',
+      messages: [
+        { kind: 'text', out: true, text: 'Мои сохранённые NFT и заметки.', time: '18:00' }
+      ]
+    }
+  ];
+
+  let state = JSON.parse(localStorage.getItem('skamgram_ios_v1')) || {
+    stars: 2500,
+    hasPremium: false,
+    premEmoji: '',
+    pinJoined: true,
+    pinCount: 38,
+    profile: {
+      name: 'minion',
+      bio: '🎮 Реклама и розыгрыши. Прайс: @aszkeryprice 📩 @minionPopka',
+      bday: '28 янв 2006',
+      phone: '+7 960 828 1905',
+      username: '@minionPopka',
+      color: '#eab308',
+      initials: 'MN',
+      avatarImg: null
+    },
+    chats: initialChats,
+    myGifts: [
+      { uid: 'g1', emoji: '🐸', name: 'Plush Pepe', price: 1000, isNft: true, num: 12, bg: 'linear-gradient(135deg, #10b981, #065f46)', model: 'Emerald Crown' },
+      { uid: 'g2', emoji: '🧢', name: 'Founder Cap', price: 395, isNft: true, num: 44, bg: 'linear-gradient(135deg, #2563eb, #1e1b4b)', model: 'Midnight Blue' }
+    ]
+  };
+
+  let activeId = 'holly';
+  let listFilter = 'all';
+  let giftTab = 'shop';
+  let selectedGiftId = 'skater';
+  let selectedInvIdx = 0;
+
+  function saveState() {
+    localStorage.setItem('skamgram_ios_v1', JSON.stringify(state));
+    syncUI();
+  }
+
+  function renderAvatar(el, color, initials, img) {
+    el.style.background = color || '#0a84ff';
+    el.innerHTML = img ? `<img src="${img}" alt="av">` : (initials || 'SG');
+  }
+
+  function syncUI() {
+    document.getElementById('top-stars-badge').innerText = `⭐ ${state.stars}`;
+    document.getElementById('settings-stars-bal').innerText = state.stars;
+    document.getElementById('settings-nft-cnt').innerText = state.myGifts.length;
+
+    document.getElementById('prof-display-name').innerText = state.profile.name;
+    document.getElementById('prof-phone-line').innerText = `${state.profile.phone} • ${state.profile.username}`;
+    document.getElementById('prof-prem-emoji').innerText = state.hasPremium ? state.premEmoji : '';
+    renderAvatar(document.getElementById('settings-avatar'), state.profile.color, state.profile.initials, state.profile.avatarImg);
+
+    document.getElementById('settings-prem-status').innerText = state.hasPremium ? 'Активен ✓' : '100 ⭐ ›';
+  }
+
+  // Переключение нижних вкладок iOS
+  function switchBottomTab(tab) {
+    document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+
+    document.querySelectorAll('.side-view').forEach(el => el.classList.remove('active'));
+    document.getElementById('view-' + tab).classList.add('active');
+
+    document.getElementById('header-chats-mode').style.display = tab === 'chats' ? 'block' : 'none';
+  }
+
+  function setFilter(f) {
+    listFilter = f;
+    document.getElementById('seg-all').classList.toggle('active', f === 'all');
+    document.getElementById('seg-personal').classList.toggle('active', f === 'personal');
+    renderChatList();
+  }
+
+  function renderChatList() {
+    const box = document.getElementById('chat-list');
+    const q = document.getElementById('search-input').value.toLowerCase();
+    box.innerHTML = '';
+
+    state.chats
+      .filter(c => listFilter === 'all' || c.category === listFilter)
+      .filter(c => c.name.toLowerCase().includes(q))
+      .forEach(c => {
+        const avHtml = c.avatarImg ? `<img src="${c.avatarImg}" alt="av">` : c.initials;
+        box.innerHTML += `
+          <div class="chat-row ${c.id === activeId ? 'active' : ''}" onclick="selectChat('${c.id}')">
+            <div class="avatar" style="background:${c.color};">${avHtml}</div>
+            <div class="chat-body">
+              <div class="chat-top">
+                <div class="chat-title">${c.name}</div>
+                <div class="chat-meta">
+                  ${c.readCheck ? '<span class="checks">✓</span>' : ''}
+                  <span>${c.time}</span>
+                </div>
+              </div>
+              <div class="chat-bottom">
+                <div class="chat-sub">${c.preview}</div>
+                ${c.unread > 0
+                  ? `<span class="unread-pill ${c.category === 'channel' ? 'muted' : ''}">${c.unread}</span>`
+                  : (c.pinned ? '<span class="pin-icon">📌</span>' : '')
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      });
+  }
+
+  function selectChat(id) {
+    activeId = id;
+    const c = state.chats.find(x => x.id === id);
+    c.unread = 0;
+
+    renderAvatar(document.getElementById('head-avatar'), c.color, c.initials, c.avatarImg);
+    document.getElementById('head-name').innerText = c.name;
+    document.getElementById('head-sub').innerText = c.sub;
+
+    const pinBar = document.getElementById('pinned-bar');
+    pinBar.style.display = c.hasPinBanner ? 'flex' : 'none';
+    updatePinButton();
+
+    document.getElementById('msg-input').placeholder = c.category === 'channel' ? 'Публикация...' : 'Сообщение...';
+
+    renderChatList();
+    renderMessages();
+  }
+
+  function togglePinJoin() {
+    state.pinJoined = !state.pinJoined;
+    state.pinCount += state.pinJoined ? 1 : -1;
+    updatePinButton();
+    saveState();
+  }
+
+  function updatePinButton() {
+    const btn = document.getElementById('btn-pin-join');
+    btn.innerText = state.pinJoined ? `Участвую! (${state.pinCount})` : `Участвовать (${state.pinCount})`;
+    btn.classList.toggle('joined', state.pinJoined);
+  }
+
+  function renderMessages() {
+    const box = document.getElementById('messages-box');
+    const c = state.chats.find(x => x.id === activeId);
+    box.innerHTML = '';
+
+    c.messages.forEach((m, idx) => {
+      if (m.kind === 'post') {
+        box.innerHTML += `
+          <div class="channel-card">
+            ${m.forwarded ? `<div class="forward-tag">Переслано от<br><b>${m.forwarded}</b></div>` : ''}
+            <div style="font-size:15px; line-height:1.45; white-space:pre-line;">${m.text}</div>
+            <div style="text-align:right; font-size:11px; color:var(--text-muted); margin-top:6px;">
+              👁 ${m.views} &nbsp; ${m.time}
+            </div>
+            ${m.actionBtn ? `<button class="full-card-btn" onclick="alert('Вы участвуете в розыгрыше!')">${m.actionBtn}</button>` : ''}
+            ${m.comments ? `
+              <div class="post-bottom-bar">
+                <span>💬 ${m.comments} комментарий</span>
+                <span>›</span>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else if (m.kind === 'poll') {
+        const totalVotes = m.options.reduce((acc, o) => acc + o.votes, 0);
+        const optsHtml = m.options.map((opt, oIdx) => {
+          const pct = totalVotes > 0 ? Math.round((opt.votes / totalVotes) * 100) : 0;
+          const isVoted = m.votedIndex === oIdx;
+          return `
+            <div class="poll-option" onclick="votePoll(${idx}, ${oIdx})">
+              <div class="poll-opt-top">
+                <span style="min-width:34px;">${pct}%</span>
+                <span>${opt.text}</span>
+                <span style="margin-left:auto; color:var(--text-muted); font-size:12px;">${opt.votes}</span>
+              </div>
+              <div class="poll-bar-bg">
+                <div class="poll-bar-fill" style="width:${pct}%; background:${opt.color};"></div>
+              </div>
+              <div style="margin-left:28px; margin-top:4px; font-size:13px;">
+                ${isVoted ? '🔵' : '⚪'}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        box.innerHTML += `
+          <div class="channel-card">
+            ${m.forwarded ? `<div class="forward-tag">Переслано от<br><b>${m.forwarded}</b></div>` : ''}
+            <div style="font-size:15px; font-weight:700; margin-bottom:2px;">${m.question}</div>
+            <div class="poll-type">Анонимная викторина</div>
+            <div class="poll-box">${optsHtml}</div>
+            <div class="poll-footer">${totalVotes} ответов</div>
+            <div style="text-align:right; font-size:11px; color:var(--text-muted); margin-top:4px;">
+              👁 ${m.views} &nbsp; ${m.time}
+            </div>
+            <div class="post-bottom-bar">
+              <span>💬 ${m.comments || 1} комментарий</span>
+              <span>›</span>
+            </div>
+          </div>
+        `;
+      } else if (m.kind === 'gift') {
+        const g = m.gift;
+        const canClaim = !m.out && !m.claimed;
+        box.innerHTML += `
+          <div class="gift-bubble" style="align-self:${m.out ? 'flex-end' : 'flex-start'}; ${g.isNft && g.bg ? 'background:' + g.bg : ''}">
+            ${g.isNft ? `<div class="nft-ribbon">NFT #
